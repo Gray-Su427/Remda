@@ -51,7 +51,7 @@ main（Electron 主进程）
 | `catalog:refresh` | invoke | 联网刷新 models.dev 目录；失败时返回旧快照 + `lastError` |
 | `chat:start` | invoke | 请求体为完整 messages；可带 `workspace` 让主进程先规划相关文件；整段生成结束后 resolve |
 | `chat:abort` | send | 按 `requestId` 中止 |
-| `chat:event` | main → renderer | `delta` / `phase` / `sources` / `notice` / `done` / `error` |
+| `chat:event` | main → renderer | `delta` / `reasoning` / `phase` / `sources` / `notice` / `done` / `error` |
 | `conv:load` / `conv:save` / `conv:clear` | invoke | 按文档路径读写会话（最多 200 条） |
 | `shell:openExternal` | invoke | 仅放行 `http:` / `https:` |
 | `app:bootstrap` | invoke | 启动信息（E2E 自动打开文件夹 / 文档） |
@@ -155,18 +155,18 @@ renderer 输入 Key
 
 ## 6. 多协议适配（`src/main/llm/`）
 
-| 协议 | 请求 | 鉴权 | 文本事件 |
-|---|---|---|---|
-| `openai-chat` | `POST {base}/chat/completions` | `Authorization: Bearer` | `choices[0].delta.content` |
-| `openai-responses` | `POST {base}/responses` | `Authorization: Bearer` | `response.output_text.delta` |
-| `anthropic` | `POST {base}/messages` | `x-api-key` + `anthropic-version` | `content_block_delta` 中的 `text_delta` |
-| `google` | `POST {base}/models/{id}:streamGenerateContent?alt=sse` | `x-goog-api-key` | `candidates[].content.parts[].text` |
+| 协议 | 请求 | 鉴权 | 文本事件 | 思考事件 |
+|---|---|---|---|---|
+| `openai-chat` | `POST {base}/chat/completions` | `Authorization: Bearer` | `choices[0].delta.content` | `reasoning_content` / `reasoning` / `reasoning_details` |
+| `openai-responses` | `POST {base}/responses` | `Authorization: Bearer` | `response.output_text.delta` | `response.reasoning_summary_text.delta` / `response.reasoning_text.delta` |
+| `anthropic` | `POST {base}/messages` | `x-api-key` + `anthropic-version` | `content_block_delta` 中的 `text_delta` | `content_block_delta` 中的 `thinking_delta` |
+| `google` | `POST {base}/models/{id}:streamGenerateContent?alt=sse` | `x-goog-api-key` | `candidates[].content.parts[].text` | `candidates[].content.parts[].text`（`thought: true`） |
 
 - `sse.ts` 统一解析 SSE（多行 `data:`、CRLF、没有结尾空行），各协议只负责 JSON 事件映射。
 - `client.ts` 按 `protocol` 分发，负责网络错误、HTTP 错误与流内错误的统一中文文案；
   `AbortSignal` 贯穿四种协议。
 - Anthropic 的 system 消息提到顶层 `system`，`max_tokens` 固定 8192，temperature 夹到 0–1；
-  Gemini 的 system 消息转 `systemInstruction`，`assistant` 映射为 `model`，跳过 `thought` part；
+  Gemini 的 system 消息转 `systemInstruction`，`assistant` 映射为 `model`，`thought` part 作为思考增量；
   Responses 使用 `input` 数组、`store: false`，不发送 temperature（GPT-6 / Codex 系不支持）。
 - `apiBase` 用于网关为不同协议提供不同 endpoint 的情况（例如 OpenCode / Go 的
   `.../anthropic/v1`、`.../google/v1beta`）；缺失时使用 `baseUrl`。
@@ -183,7 +183,9 @@ renderer 输入 Key
   - Gemini：`generationConfig.thinkingConfig: { includeThoughts: true, thinkingBudget: 4096 }`。
 - 服务商拒绝思考参数（400/422）时，`client.ts` 自动去掉参数重试一次，并通过 `chat:event` 的
   `notice` 提示「已按自动模式重试」；同一 `协议 + baseUrl + model` 会记住不支持，避免重复失败。
-- 思考正文不解析、不传输、不落盘；界面只根据「是否已收到正文」显示「正在思考…」或「正在回答…」。
+- 思考正文通过 `client.ts` 的 `onReasoning` 回调转为 `chat:event` 的 `reasoning` 事件，与回答正文分开；
+  渲染层写入 `ChatMessage.reasoning` 并随本地会话保存，界面默认折叠、点击展开；构建后续请求时只发送
+  `content`，不会把思考过程回传给模型。
 - 本期不覆盖 Azure / Bedrock / Vertex（认证体系不同，需要额外凭据管理），也不做 tool calling。
 
 ## 7. 供应商预设（`src/shared/providerPresets.ts`）

@@ -68,6 +68,20 @@ export const useChatStore = create<ChatState>((set, get) => {
         })
         return
       }
+      if (event.type === 'reasoning') {
+        set((state) => {
+          const messages = [...state.messages]
+          const last = messages.at(-1)
+          if (last?.role === 'assistant') {
+            messages[messages.length - 1] = {
+              ...last,
+              reasoning: (last.reasoning ?? '') + event.text
+            }
+          }
+          return { messages }
+        })
+        return
+      }
       if (event.type === 'notice') {
         patchLast({ notice: event.message })
         return

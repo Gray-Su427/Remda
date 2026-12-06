@@ -62,6 +62,27 @@ describe('chatStore', () => {
     await waitFor(() => expect(api.conversations.save).toHaveBeenCalled())
   })
 
+  it('streams reasoning separately and persists it', async () => {
+    const api = setupApi()
+    await act(async () => {
+      await useChatStore.getState().send('这是什么？')
+    })
+    const requestId = useChatStore.getState().activeRequestId!
+    act(() => {
+      emit({ type: 'reasoning', requestId, text: '先想' })
+      emit({ type: 'reasoning', requestId, text: '再答' })
+      emit({ type: 'delta', requestId, text: '答案' })
+    })
+    const last = useChatStore.getState().messages.at(-1)
+    expect(last?.reasoning).toBe('先想再答')
+    expect(last?.content).toBe('答案')
+
+    act(() => emit({ type: 'done', requestId }))
+    await waitFor(() => expect(api.conversations.save).toHaveBeenCalled())
+    const saved = vi.mocked(api.conversations.save).mock.calls.at(-1)?.[1]
+    expect(saved?.at(-1)?.reasoning).toBe('先想再答')
+  })
+
   it('keeps partial text and records the error', async () => {
     setupApi()
     await act(async () => {

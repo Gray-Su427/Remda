@@ -21,6 +21,8 @@ export interface ChatMessage {
   content: string
   createdAt: number
   quote?: { text: string; anchor?: string }
+  /** 本轮回答的思考过程；展示用，不参与后续请求 */
+  reasoning?: string
   /** 本轮回答实际参考的工作区小节 */
   sources?: WorkspaceSource[]
   /** 非致命提示，例如深度思考回退或检索失败 */

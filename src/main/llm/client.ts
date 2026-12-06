@@ -33,6 +33,8 @@ export interface StreamChatInput {
   sessionId?: string
   /** 非致命提示，例如思考参数被服务商拒绝后的回退 */
   onNotice?: (message: string) => void
+  /** 思考过程的增量文本；不混入回答正文 */
+  onReasoning?: (text: string) => void
   fetchImpl?: typeof fetch
 }
 
@@ -106,8 +108,9 @@ async function* runStream(input: StreamChatInput, thinking: ThinkingMode): Async
       continue
     }
     if (!parsed) continue
-    if ('error' in parsed) throw new AppError('LLM_STREAM_ERROR', parsed.error)
-    yield parsed.text
+    if (parsed.error) throw new AppError('LLM_STREAM_ERROR', parsed.error)
+    if (parsed.reasoning) input.onReasoning?.(parsed.reasoning)
+    if (parsed.text) yield parsed.text
   }
 }
 

@@ -48,7 +48,12 @@ const parse = (data: string): ParsedEvent | null => {
 
   if (type === 'content_block_delta') {
     const delta = asRecord(payload?.delta)
-    if (asString(delta?.type) !== 'text_delta') return null
+    const deltaType = asString(delta?.type)
+    if (deltaType === 'thinking_delta') {
+      const reasoning = asString(delta?.thinking)
+      return reasoning ? { reasoning } : null
+    }
+    if (deltaType !== 'text_delta') return null
     const text = asString(delta?.text)
     return text ? { text } : null
   }

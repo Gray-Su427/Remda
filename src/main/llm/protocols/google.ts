@@ -36,16 +36,19 @@ const build = (input: ChatRequestInput): BuiltRequest => {
   }
 }
 
-const partText = (parts: unknown): string => {
-  if (!Array.isArray(parts)) return ''
-  const chunks: string[] = []
+const partChunks = (parts: unknown): { text: string; reasoning: string } => {
+  const content: string[] = []
+  const reasoning: string[] = []
+  if (!Array.isArray(parts)) return { text: '', reasoning: '' }
   for (const part of parts) {
     const record = asRecord(part)
-    if (!record || record.thought === true) continue
+    if (!record) continue
     const text = asString(record.text)
-    if (text) chunks.push(text)
+    if (!text) continue
+    if (record.thought === true) reasoning.push(text)
+    else content.push(text)
   }
-  return chunks.join('')
+  return { text: content.join(''), reasoning: reasoning.join('') }
 }
 
 const parse = (data: string): ParsedEvent | null => {
@@ -60,8 +63,9 @@ const parse = (data: string): ParsedEvent | null => {
   if (blockReason) return { error: `Gemini 拒绝了该请求（${blockReason}）` }
 
   const candidate = asRecord((payload.candidates as unknown[] | undefined)?.[0])
-  const text = partText(asRecord(candidate?.content)?.parts)
-  return text ? { text } : null
+  const { text, reasoning } = partChunks(asRecord(candidate?.content)?.parts)
+  if (!text && !reasoning) return null
+  return { ...(text ? { text } : {}), ...(reasoning ? { reasoning } : {}) }
 }
 
 const listModels = (input: ModelListInput): BuiltRequest => ({

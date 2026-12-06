@@ -128,6 +128,21 @@ describe('createHandlers', () => {
     expect(events[0]).toMatchObject({ requestId: 'r1', text: '你' })
   })
 
+  it('forwards reasoning deltas before answer deltas', async () => {
+    const events: ChatEvent[] = []
+    const deps = makeDeps(events, 'sk-test')
+    deps.streamChatImpl = async function* (input) {
+      input.onReasoning?.('先想')
+      yield '答'
+    }
+    await createHandlers(deps)[IPC.chatStart]!({
+      requestId: 'r-reasoning',
+      messages: [{ role: 'user', content: 'hi' }]
+    })
+    expect(events.map((event) => event.type)).toEqual(['reasoning', 'delta', 'done'])
+    expect(events[0]).toMatchObject({ requestId: 'r-reasoning', text: '先想' })
+  })
+
   it('passes the persisted protocol and model endpoint to the client', async () => {
     const events: ChatEvent[] = []
     const deps = makeDeps(events, 'sk-test', {

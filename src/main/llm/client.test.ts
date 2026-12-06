@@ -57,6 +57,25 @@ describe('streamChat / openai-chat', () => {
     expect(JSON.parse(String(init.body)).stream).toBe(true)
   })
 
+  it('streams reasoning separately from answer text', async () => {
+    const fetchImpl = fakeFetch([
+      'data: {"choices":[{"delta":{"reasoning_content":"先想"}}]}\n\n',
+      'data: {"choices":[{"delta":{"reasoning":"一下"}}]}\n\n',
+      'data: {"choices":[{"delta":{"reasoning_details":[{"type":"reasoning.text","text":"细节"}]}}]}\n\n',
+      'data: {"choices":[{"delta":{"content":"答案"}}]}\n\n',
+      'data: [DONE]\n\n'
+    ])
+    const reasoning: string[] = []
+    const out = await run({
+      ...base,
+      fetchImpl,
+      onReasoning: (text) => reasoning.push(text)
+    })
+
+    expect(out).toEqual(['答案'])
+    expect(reasoning).toEqual(['先想', '一下', '细节'])
+  })
+
   it('identifies OpenCode sessions with x-opencode-session', async () => {
     const fetchImpl = fakeFetch(['data: [DONE]\n\n'])
     await run({
@@ -86,6 +105,7 @@ describe('streamChat / anthropic', () => {
       'event: content_block_delta\ndata: {"type":"content_block_delta","delta":{"type":"text_delta","text":"你好"}}\n\n',
       'event: message_stop\ndata: {"type":"message_stop"}\n\n'
     ])
+    const reasoning: string[] = []
 
     const out = await run({
       ...base,
@@ -96,9 +116,11 @@ describe('streamChat / anthropic', () => {
         { role: 'system', content: '你是助手' },
         { role: 'user', content: 'hi' }
       ],
+      onReasoning: (text) => reasoning.push(text),
       fetchImpl
     })
     expect(out).toEqual(['你好'])
+    expect(reasoning).toEqual(['hmm'])
 
     const [url, init] = callsOf(fetchImpl)[0]!
     expect(url).toBe('https://api.anthropic.com/v1/messages')
@@ -161,6 +183,23 @@ describe('streamChat / openai-responses', () => {
     ])
   })
 
+  it('streams reasoning summaries separately from answer text', async () => {
+    const fetchImpl = fakeFetch([
+      'event: response.reasoning_summary_text.delta\ndata: {"type":"response.reasoning_summary_text.delta","delta":"推理"}\n\n',
+      'event: response.output_text.delta\ndata: {"type":"response.output_text.delta","delta":"答案"}\n\n'
+    ])
+    const reasoning: string[] = []
+    const out = await run({
+      ...base,
+      protocol: 'openai-responses',
+      fetchImpl,
+      onReasoning: (text) => reasoning.push(text)
+    })
+
+    expect(out).toEqual(['答案'])
+    expect(reasoning).toEqual(['推理'])
+  })
+
   it('maps response.failed to a readable error', async () => {
     const fetchImpl = fakeFetch([
       'event: response.failed\ndata: {"type":"response.failed","response":{"error":{"message":"bad"}}}\n\n'
@@ -173,11 +212,12 @@ describe('streamChat / openai-responses', () => {
 })
 
 describe('streamChat / google', () => {
-  it('uses streamGenerateContent, header auth and skips thought parts', async () => {
+  it('uses streamGenerateContent, header auth and separates thought parts', async () => {
     const fetchImpl = fakeFetch([
       'data: {"candidates":[{"content":{"parts":[{"text":"a"},{"text":"think","thought":true},{"text":"b"}]}}]}\n\n'
     ])
 
+    const reasoning: string[] = []
     const out = await run({
       ...base,
       protocol: 'google',
@@ -188,9 +228,11 @@ describe('streamChat / google', () => {
         { role: 'user', content: 'hi' },
         { role: 'assistant', content: 'hello' }
       ],
+      onReasoning: (text) => reasoning.push(text),
       fetchImpl
     })
     expect(out).toEqual(['ab'])
+    expect(reasoning).toEqual(['think'])
 
     const [url, init] = callsOf(fetchImpl)[0]!
     expect(url).toBe(

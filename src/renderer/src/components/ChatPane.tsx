@@ -128,6 +128,12 @@ export function ChatPane() {
                 {message.quote && (
                   <blockquote className="bubble__quote">{message.quote.text}</blockquote>
                 )}
+                {message.reasoning && (
+                  <details className="bubble__reasoning">
+                    <summary>思考过程</summary>
+                    <div className="bubble__reasoning-body">{message.reasoning}</div>
+                  </details>
+                )}
                 {message.role === 'assistant' ? (
                   <Markdown content={message.content} baseDir={baseDir} rootDir={rootDir} />
                 ) : (
@@ -162,7 +168,8 @@ export function ChatPane() {
                     ? '正在阅读相关文件…'
                     : phase === 'retrieving'
                       ? '正在检索工作区…'
-                      : !lastAssistant?.content && thinkingMode !== 'off'
+                      : !lastAssistant?.content &&
+                          (thinkingMode !== 'off' || lastAssistant?.reasoning)
                         ? '正在思考…'
                         : '正在回答…'}
               </p>

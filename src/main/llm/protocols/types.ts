@@ -24,8 +24,12 @@ export interface BuiltRequest {
   body?: unknown
 }
 
-/** 单条 SSE 数据解析结果：要么是增量文本，要么是流内错误。 */
-export type ParsedEvent = { text: string } | { error: string }
+/** 单条 SSE 数据解析结果：增量文本、增量思考，或流内错误。 */
+export interface ParsedEvent {
+  text?: string
+  reasoning?: string
+  error?: string
+}
 
 export interface ProtocolAdapter {
   build(input: ChatRequestInput): BuiltRequest

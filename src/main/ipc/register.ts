@@ -68,6 +68,7 @@ export interface HandlerDeps {
     signal: AbortSignal
     sessionId?: string
     onNotice?: (message: string) => void
+    onReasoning?: (text: string) => void
   }) => AsyncGenerator<string>
 }
 
@@ -288,7 +289,8 @@ export function createHandlers(deps: HandlerDeps): Record<string, Handler> {
           thinking: settings.thinkingMode,
           signal: controller.signal,
           sessionId: requestId,
-          onNotice: (message) => deps.emitChat({ type: 'notice', requestId, message })
+          onNotice: (message) => deps.emitChat({ type: 'notice', requestId, message }),
+          onReasoning: (text) => deps.emitChat({ type: 'reasoning', requestId, text })
         })) {
           deps.emitChat({ type: 'delta', requestId, text })
         }

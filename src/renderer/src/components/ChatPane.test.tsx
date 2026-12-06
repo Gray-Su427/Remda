@@ -143,6 +143,23 @@ describe('ChatPane', () => {
     expect(screen.getByText('实验性')).toBeInTheDocument()
   })
 
+  it('renders reasoning collapsed by default and expands on click', async () => {
+    useChatStore.setState({
+      messages: [
+        { id: '1', role: 'assistant', content: '答案', reasoning: '先想一下', createdAt: 1 }
+      ]
+    })
+    const { container } = render(<ChatPane />)
+    const details = container.querySelector('details.bubble__reasoning')
+    expect(details).not.toBeNull()
+    expect(details).not.toHaveAttribute('open')
+    expect(screen.getByText('思考过程')).toBeInTheDocument()
+
+    await userEvent.click(screen.getByText('思考过程'))
+    expect(details).toHaveAttribute('open')
+    expect(screen.getByText('先想一下')).toBeInTheDocument()
+  })
+
   it('renders messages and an error banner with retry', async () => {
     useChatStore.setState({
       messages: [

@@ -37,6 +37,13 @@ const parse = (data: string): ParsedEvent | null => {
   const type = asString(payload?.type)
   if (!type) return null
 
+  if (
+    type === 'response.reasoning_summary_text.delta' ||
+    type === 'response.reasoning_text.delta'
+  ) {
+    const reasoning = asString(payload?.delta)
+    return reasoning ? { reasoning } : null
+  }
   if (type === 'response.output_text.delta') {
     const text = asString(payload?.delta)
     return text ? { text } : null

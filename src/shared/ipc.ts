@@ -61,6 +61,7 @@ export type ChatPhase = 'planning' | 'reading' | 'answering'
 
 export type ChatEvent =
   | { type: 'delta'; requestId: string; text: string }
+  | { type: 'reasoning'; requestId: string; text: string }
   | { type: 'phase'; requestId: string; phase: ChatPhase }
   | { type: 'sources'; requestId: string; sources: WorkspaceSource[] }
   | { type: 'notice'; requestId: string; message: string }

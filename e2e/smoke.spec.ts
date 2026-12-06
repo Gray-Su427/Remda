@@ -114,7 +114,7 @@ test('retrieves related files from the opened folder', async () => {
   await rm(dir, { recursive: true, force: true })
 })
 
-test('shows thinking state without leaking reasoning text', async () => {
+test('shows thinking state and keeps reasoning in a collapsible block', async () => {
   const { server, url, requests } = await startMockLlm(0, {
     reasoningChunks: ['内部思考内容', '继续思考', '再思考一步', '准备作答'],
     chunks: ['这是来自 mock 的回答'],
@@ -140,8 +140,19 @@ test('shows thinking state without leaking reasoning text', async () => {
   await page.getByPlaceholder(/问点什么/).fill('请认真回答')
   await page.getByRole('button', { name: '发送' }).click()
   await expect(page.getByText('正在思考…')).toBeVisible()
-  await expect(page.locator('.bubble--assistant')).toContainText('这是来自 mock 的回答')
-  await expect(page.locator('.bubble--assistant')).not.toContainText('内部思考内容')
+  await expect(page.locator('.bubble--assistant .chat__markdown')).toContainText(
+    '这是来自 mock 的回答'
+  )
+  await expect(page.locator('.bubble--assistant .chat__markdown')).not.toContainText(
+    '内部思考内容'
+  )
+
+  const reasoning = page.locator('.bubble--assistant details.bubble__reasoning')
+  await expect(reasoning).toContainText('内部思考内容')
+  await expect(reasoning).not.toHaveAttribute('open')
+  await reasoning.locator('summary').click()
+  await expect(reasoning).toHaveAttribute('open')
+
   expect(JSON.stringify(requests[0])).toContain('"reasoning_effort":"high"')
 
   await app.close()

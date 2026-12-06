@@ -87,7 +87,7 @@ describe('SettingsStore', () => {
       version: number
       apiKeys: Record<string, string>
     }
-    expect(raw.version).toBe(2)
+    expect(raw.version).toBe(3)
     expect(Object.keys(raw.apiKeys)).toEqual([DEEPSEEK])
   })
 
@@ -135,7 +135,7 @@ describe('SettingsStore', () => {
       version: number
       apiKeys: Record<string, string>
     }
-    expect(raw.version).toBe(2)
+    expect(raw.version).toBe(3)
     expect(raw.apiKeys[DEEPSEEK]).toBe('plain:sk-legacy-7777')
     expect(raw.apiKeys[OPENAI]).toBeUndefined()
   })
@@ -176,8 +176,30 @@ describe('SettingsStore', () => {
     const loaded = await new SettingsStore(file, null).load()
     expect(loaded.protocol).toBe('anthropic')
     expect(loaded.apiBase).toBe('')
-    expect(loaded.thinkingMode).toBe('auto')
+    expect(loaded.thinkingMode).toBe('off')
     expect(loaded.retrievalMode).toBe('ai')
+  })
+
+  it('migrates the old default thinking mode from auto to off', async () => {
+    await writeFile(
+      file,
+      JSON.stringify({
+        version: 2,
+        settings: { ...DEFAULT_SETTINGS, apiKey: '', thinkingMode: 'auto' },
+        apiKeys: {}
+      }),
+      'utf8'
+    )
+    const loaded = await new SettingsStore(file, null).load()
+    expect(loaded.thinkingMode).toBe('off')
+  })
+
+  it('keeps an explicit auto choice saved with the current file version', async () => {
+    const store = new SettingsStore(file, null)
+    await store.save({ thinkingMode: 'auto' })
+    const raw = JSON.parse(await readFile(file, 'utf8')) as { version: number }
+    expect(raw.version).toBe(3)
+    expect((await store.load()).thinkingMode).toBe('auto')
   })
 
   it('rejects unsupported protocols and bad model endpoints', async () => {

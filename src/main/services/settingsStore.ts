@@ -6,7 +6,13 @@ import {
   matchProviderByBaseUrl,
   providerProtocol
 } from '@shared/providers'
-import { isRetrievalMode, isThinkingMode, type PublicSettings, type SettingsInput } from '@shared/types'
+import {
+  isRetrievalMode,
+  isThinkingMode,
+  type PublicSettings,
+  type SettingsInput,
+  type ThinkingMode
+} from '@shared/types'
 import { writeJsonAtomic } from './atomicWrite'
 
 export interface SecretBox {
@@ -27,6 +33,12 @@ interface SettingsFileV2 {
   apiKeys: Record<string, string>
 }
 
+interface SettingsFileV3 {
+  version: 3
+  settings: Omit<SettingsInput, 'apiKey'>
+  apiKeys: Record<string, string>
+}
+
 interface LoadedSettings {
   settings: SettingsInput
   keys: Record<string, string>
@@ -40,7 +52,7 @@ export const DEFAULT_SETTINGS: SettingsInput = {
   temperature: 0.3,
   maxContextChars: 24000,
   retrievalMode: 'ai',
-  thinkingMode: 'auto',
+  thinkingMode: 'off',
   theme: 'system',
   apiKey: ''
 }
@@ -98,7 +110,7 @@ export class SettingsStore {
     if (!isLlmProtocol(next.protocol)) {
       throw new AppError('SETTINGS_BAD_PROTOCOL', '不支持的模型协议')
     }
-    if (!isThinkingMode(next.thinkingMode)) next.thinkingMode = 'auto'
+    if (!isThinkingMode(next.thinkingMode)) next.thinkingMode = 'off'
     if (!isRetrievalMode(next.retrievalMode)) next.retrievalMode = 'ai'
     next.apiBase = (next.apiBase ?? '').trim()
     if (next.apiBase && !/^https?:\/\//i.test(next.apiBase)) {
@@ -162,6 +174,10 @@ export class SettingsStore {
       typeof rawSettings.baseUrl === 'string' && rawSettings.baseUrl
         ? rawSettings.baseUrl
         : DEFAULT_SETTINGS.baseUrl
+    const fileVersion = typeof parsed.version === 'number' ? parsed.version : 1
+    const storedThinking: ThinkingMode = isThinkingMode(rawSettings.thinkingMode)
+      ? rawSettings.thinkingMode
+      : DEFAULT_SETTINGS.thinkingMode
     const settings: SettingsInput = {
       ...DEFAULT_SETTINGS,
       ...(rawSettings as Partial<SettingsInput>),
@@ -178,11 +194,16 @@ export class SettingsStore {
             ? 'ai'
             : 'off'
           : 'ai',
-      thinkingMode: isThinkingMode(rawSettings.thinkingMode) ? rawSettings.thinkingMode : 'auto',
+      // v3 之前 auto 是默认值；升级时一次性迁到 off，之后的显式 auto 会保留。
+      thinkingMode: fileVersion < 3 && storedThinking === 'auto' ? 'off' : storedThinking,
       apiKey: ''
     }
 
     if (parsed.version === 2) {
+      const legacyFile = parsed as Partial<SettingsFileV2>
+      return { settings, keys: readKeys(legacyFile.apiKeys) }
+    }
+    if (parsed.version === 3) {
       return { settings, keys: readKeys(parsed.apiKeys) }
     }
 
@@ -199,8 +220,8 @@ export class SettingsStore {
 
   private async persist(settings: SettingsInput, keys: Record<string, string>): Promise<void> {
     const { apiKey, ...rest } = settings
-    const payload: SettingsFileV2 = {
-      version: 2,
+    const payload: SettingsFileV3 = {
+      version: 3,
       settings: rest,
       apiKeys: keys
     }

@@ -443,7 +443,7 @@ describe('SettingsDialog', () => {
     render(<SettingsDialog />)
 
     await userEvent.selectOptions(screen.getByRole('combobox', { name: '检索方式' }), 'local')
-    await userEvent.selectOptions(screen.getByRole('combobox', { name: '深度思考' }), 'deep')
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: /深度思考/ }), 'deep')
     await userEvent.click(screen.getByRole('button', { name: '保存' }))
 
     await waitFor(() =>

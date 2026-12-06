@@ -3,7 +3,7 @@ import type { ChatMessage } from '@shared/types'
 import { stripFrontmatter } from '../markdown/frontmatter'
 import type { Section } from '../markdown/sections'
 import { documentTitle, extractSections, outlineText } from '../markdown/sections'
-import { SYSTEM_PROMPT, contextBlock } from './prompts'
+import { SYSTEM_PROMPT, MATH_FORMAT_REMINDER, contextBlock } from './prompts'
 
 export interface BuildContextInput {
   docPath: string
@@ -105,6 +105,6 @@ export function buildRequestMessages(
     { role: 'system', content: built.system },
     { role: 'user', content: built.context },
     ...usable.map((m) => ({ role: m.role, content: m.content })),
-    { role: 'user', content: question }
+    { role: 'user', content: `${question}\n\n${MATH_FORMAT_REMINDER}` }
   ]
 }

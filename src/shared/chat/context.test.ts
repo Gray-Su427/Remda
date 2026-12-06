@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import type { ChatMessage } from '@shared/types'
 import { buildChatContext, buildRequestMessages } from './context'
-import { SYSTEM_PROMPT } from './prompts'
+import { SYSTEM_PROMPT, MATH_FORMAT_REMINDER } from './prompts'
 
 const shortDoc = '# 标题\n\n短文档正文。\n\n## 小节 A\n\nA 的内容。\n'
 const longDoc =
@@ -92,7 +92,17 @@ describe('buildRequestMessages', () => {
     const messages = buildRequestMessages(history, '新问题', built)
     expect(messages.map((m) => m.role)).toEqual(['system', 'user', 'user', 'assistant', 'user'])
     expect(messages[1]?.content).toContain('短文档正文。')
-    expect(messages.at(-1)?.content).toBe('新问题')
+    expect(messages.at(-1)?.content).toContain('新问题')
+    expect(messages.at(-1)?.content).toContain(MATH_FORMAT_REMINDER)
+  })
+
+  it('keeps the math format reminder at the very end of the request', () => {
+    const history: ChatMessage[] = []
+    const built = buildChatContext({ docPath: 'a.md', markdown: shortDoc, budget: 20000 })
+    const messages = buildRequestMessages(history, '公式怎么读', built)
+    const last = messages.at(-1)
+    expect(last?.role).toBe('user')
+    expect(last?.content.endsWith(MATH_FORMAT_REMINDER)).toBe(true)
   })
 
   it('drops assistant error placeholders from history', () => {

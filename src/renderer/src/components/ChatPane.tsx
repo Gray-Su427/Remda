@@ -59,7 +59,7 @@ export function ChatPane() {
   } = useChatStore()
   const docPath = useWorkspaceStore((s) => s.currentDoc?.path)
   const root = useWorkspaceStore((s) => s.root)
-  const thinkingMode = useSettingsStore((s) => s.settings?.thinkingMode ?? 'auto')
+  const thinkingMode = useSettingsStore((s) => s.settings?.thinkingMode ?? 'off')
   const saveSettings = useSettingsStore((s) => s.save)
   const [draft, setDraft] = useState('')
   const textareaRef = useRef<HTMLTextAreaElement>(null)
@@ -97,10 +97,11 @@ export function ChatPane() {
               void saveSettings({ thinkingMode: next }).catch(() => {})
             }}
           >
-            <option value="auto">思考：自动</option>
-            <option value="deep">思考：深入</option>
+            <option value="auto">思考：自动（实验性）</option>
+            <option value="deep">思考：深入（实验性）</option>
             <option value="off">思考：关闭</option>
           </select>
+          {thinkingMode !== 'off' && <span className="chat__thinking-badge">实验性</span>}
           <button
             type="button"
             className="btn btn--ghost"

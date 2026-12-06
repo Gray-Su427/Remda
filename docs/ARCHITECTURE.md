@@ -124,7 +124,7 @@ renderer 输入 Key
   → SettingsStore.save（渲染端永远不读回明文）
   → safeStorage.encryptString(key) → base64
   → settings.json {
-      version: 2,
+      version: 3,
       settings: {
         baseUrl, protocol, apiBase, model,
         temperature, maxContextChars, retrievalMode, thinkingMode, theme
@@ -138,7 +138,8 @@ renderer 输入 Key
 
 - Key 按规范化 Base URL（去尾斜杠、忽略大小写）分组，一个服务商一把；只写非空条目，
   没有输入过 Key 的地址不会出现在 `apiKeys` 里。
-- 读取 v1 文件时自动迁移：旧的 `apiKeyEnc` 归到当时 `baseUrl` 下，其他服务商需要重新填写一次。
+- 读取 v1、v2 文件时自动迁移：v1 的旧 `apiKeyEnc` 归到当时 `baseUrl` 下，其他服务商需要重新填写一次；
+  v2 里作为默认值的 `thinkingMode: "auto"` 一次性改为 `"off"`，写入 v3 后用户手动选择的 `auto` 会保留。
 - `safeStorage.isEncryptionAvailable()` 为 false 时回退 `plain:` 前缀（README 有说明），
   仍然只有主进程读取该文件；渲染进程拿到的只有 `hasApiKey` / `apiKeyHint` 与
   `apiKeyHints`（规范化 URL → 掩码，例如 `sk-••••1234`）。
@@ -172,7 +173,7 @@ renderer 输入 Key
 - OpenCode 域名继续发送 `x-opencode-session`；Anthropic 原生协议在该域名下额外带 Bearer。
 - 「测试连接」按协议选择鉴权头与 `/models` 地址；配置了公开 `modelsUrl` 的网关仍用 Bearer
   访问其统一模型列表。
-- 思考档位（`settings.thinkingMode`，默认 `auto`）：
+- 思考档位（`settings.thinkingMode`，默认 `off`；`auto` / `deep` 为实验性）：
   - DeepSeek：`deep` 发 `thinking: { type: 'enabled' }` + `reasoning_effort: 'max'`，
     `off` 发 `thinking: { type: 'disabled' }`，`auto` 不传参（服务商默认多数为开启）；
   - OpenRouter：`reasoning: { effort }`；

@@ -10,7 +10,7 @@ export const defaultSettings: PublicSettings = {
   temperature: 0.3,
   maxContextChars: 24000,
   retrievalMode: 'ai',
-  thinkingMode: 'auto',
+  thinkingMode: 'off',
   theme: 'light',
   hasApiKey: true,
   apiKeyHint: 'sk-••••1234',

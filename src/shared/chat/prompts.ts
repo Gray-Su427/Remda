@@ -11,6 +11,10 @@ export const SYSTEM_PROMPT = [
   '7. 回答使用中文，结构清晰；不要提「上下文」「注入」「检索片段」这类实现细节。'
 ].join('\n')
 
+/** 追加在每次提问末尾，避免思考模式或长上下文冲淡系统提示里的格式要求。 */
+export const MATH_FORMAT_REMINDER =
+  '（再次提醒：所有数学公式都必须用 LaTeX 包裹——行内 $...$，独立 $$...$$；不要使用 \\(...\\) 或 \\[...\\]。）'
+
 export function contextBlock(input: {
   docPath: string
   title: string

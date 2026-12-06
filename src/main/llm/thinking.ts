@@ -19,7 +19,7 @@ const isReasoningModel = (model: string): boolean => REASONING_MODEL.test(model)
  * - 其它兼容网关在「深入」时尝试 reasoning_effort，失败由 client 回退
  */
 export function openaiChatThinking(input: ThinkingInput): Record<string, unknown> {
-  const thinking = input.thinking ?? 'auto'
+  const thinking = input.thinking ?? 'off'
   if (thinking === 'auto') return {}
   const providerId = matchProviderByBaseUrl(input.baseUrl)?.id
 
@@ -37,7 +37,7 @@ export function openaiChatThinking(input: ThinkingInput): Record<string, unknown
 
 /** Responses 的 reasoning 对象放在顶层。 */
 export function openaiResponsesThinking(input: ThinkingInput): Record<string, unknown> {
-  const thinking = input.thinking ?? 'auto'
+  const thinking = input.thinking ?? 'off'
   if (thinking === 'auto') return {}
   if (thinking === 'deep') return { reasoning: { effort: 'high', summary: 'auto' } }
   return isReasoningModel(input.model) ? { reasoning: { effort: 'minimal' } } : {}

@@ -114,7 +114,7 @@ async function* runStream(input: StreamChatInput, thinking: ThinkingMode): Async
 export async function* streamChat(input: StreamChatInput): AsyncGenerator<string> {
   const protocol = input.protocol ?? 'openai-chat'
   const baseUrl = effectiveBaseUrl(input)
-  const thinking = input.thinking ?? 'auto'
+  const thinking = input.thinking ?? 'off'
   const key = thinkingKey(protocol, baseUrl, input.model)
 
   if (thinking === 'auto' || unsupportedThinking.has(key)) {

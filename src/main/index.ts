@@ -56,7 +56,7 @@ async function applyE2EOverrides(): Promise<string> {
       apiKey: 'sk-e2e',
       apiBase: '',
       protocol: isLlmProtocol(protocol) ? protocol : 'openai-chat',
-      thinkingMode: isThinkingMode(thinking) ? thinking : 'auto',
+      thinkingMode: isThinkingMode(thinking) ? thinking : 'off',
       retrievalMode: isRetrievalMode(retrieval) ? retrieval : 'ai'
     })
   }

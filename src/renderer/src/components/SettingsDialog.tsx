@@ -34,7 +34,7 @@ export function SettingsDialog() {
   const [temperature, setTemperature] = useState(0.3)
   const [maxContextChars, setMaxContextChars] = useState(24000)
   const [retrievalMode, setRetrievalMode] = useState<RetrievalMode>('ai')
-  const [thinkingMode, setThinkingMode] = useState<ThinkingMode>('auto')
+  const [thinkingMode, setThinkingMode] = useState<ThinkingMode>('off')
   const [theme, setTheme] = useState<ThemeMode>('system')
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [customModel, setCustomModel] = useState(false)
@@ -360,18 +360,18 @@ export function SettingsDialog() {
           onChange={(e) => setMaxContextChars(Number(e.target.value))}
         />
 
-        <label htmlFor="settings-thinking">深度思考</label>
+        <label htmlFor="settings-thinking">深度思考（实验性）</label>
         <select
           id="settings-thinking"
           value={thinkingMode}
           onChange={(e) => setThinkingMode(e.target.value as ThinkingMode)}
         >
-          <option value="auto">自动（跟随模型）</option>
-          <option value="deep">深入</option>
+          <option value="auto">自动（跟随模型，实验性）</option>
+          <option value="deep">深入（实验性）</option>
           <option value="off">关闭</option>
         </select>
         <p className="hint">
-          自动：不额外传参，由服务商决定；深入：显式请求更强的思考；关闭：尽量关闭思考。
+          默认关闭。自动：不额外传参，由服务商决定；深入：显式请求更强的思考。思考模式为实验性功能，开启后模型偶尔可能不遵守格式要求（例如公式分隔符）。
         </p>
 
         <label htmlFor="settings-retrieval">检索方式</label>

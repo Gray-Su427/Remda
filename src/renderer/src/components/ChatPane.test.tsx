@@ -89,6 +89,7 @@ describe('ChatPane', () => {
     expect(screen.getByText('正在检索工作区…')).toBeInTheDocument()
     unmount()
 
+    useSettingsStore.setState({ settings: { ...defaultSettings, thinkingMode: 'auto' } })
     useChatStore.setState({
       streaming: true,
       phase: 'answering',
@@ -128,6 +129,18 @@ describe('ChatPane', () => {
     render(<ChatPane />)
     await userEvent.selectOptions(screen.getByRole('combobox', { name: '思考模式' }), 'deep')
     expect(api.settings.save).toHaveBeenCalledWith({ thinkingMode: 'deep' })
+  })
+
+  it('marks enabled thinking modes as experimental', () => {
+    useSettingsStore.setState({ settings: { ...defaultSettings, thinkingMode: 'off' } })
+    const { rerender } = render(<ChatPane />)
+    expect(screen.queryByText('实验性')).not.toBeInTheDocument()
+    expect(screen.getByRole('option', { name: '思考：自动（实验性）' })).toBeInTheDocument()
+    expect(screen.getByRole('option', { name: '思考：深入（实验性）' })).toBeInTheDocument()
+
+    useSettingsStore.setState({ settings: { ...defaultSettings, thinkingMode: 'deep' } })
+    rerender(<ChatPane />)
+    expect(screen.getByText('实验性')).toBeInTheDocument()
   })
 
   it('renders messages and an error banner with retry', async () => {
